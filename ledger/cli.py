@@ -10,7 +10,7 @@ import unicodedata
 from contextlib import closing
 from datetime import date, datetime
 
-from ledger import store
+from ledger import stats, store
 from ledger.errors import LedgerError
 from ledger.money import format_amount, parse_amount
 
@@ -77,6 +77,19 @@ def cmd_list(args, conn):
     return 0
 
 
+def cmd_stats(args, conn):
+    month = args.month or date.today().strftime("%Y-%m")
+    records = stats.in_month(store.list_all(conn), month)
+    if not records:
+        print(f"{month} 没有记录。")
+        return 0
+    total = stats.sum_by_month(records, month)
+    print(f"{month} 共 {len(records)} 笔，合计 {format_amount(total)} 元")
+    for category, cents in stats.sum_by_category(records, month).items():
+        print(f"  {_pad(category, 8)}  {format_amount(cents):>8} 元")
+    return 0
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="ledger", description="校园记账本：记录和统计日常开销。")
     parser.add_argument(
@@ -97,6 +110,10 @@ def build_parser():
     list_ = commands.add_parser("list", help="看最近的记录")
     list_.add_argument("-n", "--limit", default="10", metavar="条数", help="显示几条，默认 10")
     list_.set_defaults(func=cmd_list)
+
+    stats_ = commands.add_parser("stats", help="按月按分类统计")
+    stats_.add_argument("-m", "--month", metavar="月份", help="格式 YYYY-MM，默认为本月")
+    stats_.set_defaults(func=cmd_stats)
 
     return parser
 
