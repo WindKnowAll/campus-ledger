@@ -162,3 +162,9 @@ def test_stats_defaults_to_current_month(db, capsys):
     assert run(db, "stats") == 0
     first_line = capsys.readouterr().out.splitlines()[0]
     assert first_line.startswith(date.today().strftime("%Y-%m") + " 共 1 笔")
+
+
+@pytest.mark.parametrize("month", ["2026-13", "2026-00", "2026-1", "202612", "2026-12-01", "abc"])
+def test_stats_rejects_bad_month(db, capsys, month):
+    assert run(db, "stats", "-m", month) == 2
+    assert capsys.readouterr().err.startswith("错误：")

@@ -31,6 +31,19 @@ def _parse_date(text):
     return text
 
 
+def _parse_month(text):
+    """校验 YYYY-MM 格式的月份并原样返回；没填时返回本月。"""
+    if text is None:
+        return date.today().strftime("%Y-%m")
+    try:
+        parsed = datetime.strptime(text, "%Y-%m")
+    except ValueError:
+        parsed = None
+    if parsed is None or parsed.strftime("%Y-%m") != text:
+        raise LedgerError(f"月份应写成 YYYY-MM，并且是真实存在的月份：{text}")
+    return text
+
+
 def _parse_limit(text):
     """校验 list 的条数：必须是正整数。"""
     try:
@@ -78,7 +91,7 @@ def cmd_list(args, conn):
 
 
 def cmd_stats(args, conn):
-    month = args.month or date.today().strftime("%Y-%m")
+    month = _parse_month(args.month)
     records = stats.in_month(store.list_all(conn), month)
     if not records:
         print(f"{month} 没有记录。")
