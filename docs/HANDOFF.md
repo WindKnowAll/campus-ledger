@@ -1,28 +1,37 @@
 # 交接记录
 
 - 更新时间：2026-12-09 09:59
-- 更新者（工具 + 模型）：Grok Bot（Charly）；复查与合并由同一助手按手册步骤完成（未使用 Claude Code / 码道 CLI）
-- 分支和所基于的提交：`main`，基于 `2648db8`（标签 `m2`），工作区干净
+- 更新者（工具 + 模型）：Grok Bot（Charly · C语言专员）
+- 分支和所基于的提交：`main`，基于 `52e29c2`（合并 M3 之后），工作区干净
 
 ## 1. 现在做到哪
 
-- M1（add、list）和 M2（stats）都已完成并合并到 `main`，标签分别是 `m1`、`m2`。
-- 复查时发现并已修复：`stats -m 2026-13` 这类非法月份原来不报错，只输出"没有记录"。修复在提交 `8f8a443`，新增了 `cli._parse_month()` 和六个测试用例。
-- M3（export 和 README）还没开始。
+- `docs/plan.md` 里的三个里程碑全部完成并合并到 `main`：M1（add、list）、M2（stats）、M3（export、README）。
+- 版本号是 1.0.0，标签 `v1.0.0` 打在本次提交上。
+- 全部测试通过（以本机构建时为准；提交前请在目标机 Jerry_LEGION 上重跑 `pytest -q` 核对）。
 
 ## 2. 下一步（按顺序，写到能直接照做）
 
-1. 开分支：`git switch -c feat/export`。
-2. 做 3.1：新建 `ledger/exporter.py`，写 `write_csv(records, path)`，返回写出的条数。列和编码照 `docs/spec.md` 第 5 节。再在 `ledger/cli.py` 里加 `cmd_export()` 和 `export` 子命令。
-   - 月份参数复用 `cli._parse_month()`；export 不给月份时导出全部，而 `_parse_month(None)` 会返回本月，所以只在给了月份时才调用它。
-   - 取数据用 `store.list_all()`，按月筛选用 `stats.in_month()`。
-3. 做 3.2：写 `README.md`，至少包括安装、四个命令的用法和示例、怎么跑测试。
-4. 全部测试通过后合并到 `main`，打标签 `v1.0.0`。
+本期没有剩余任务。如果要继续开发：
+
+1. 先在 `docs/spec.md` 里写清楚新需求，由人确认后再动代码（agent 不要自己改需求）。
+2. 在 `docs/plan.md` 里加一个新的里程碑，拆成小任务，每个任务写上验证方法。
+3. 从 `main` 开新分支，一次只做一个小任务。
 
 ## 3. 怎么验证
 
-- `./.venv/bin/python -m pytest -q`（Linux）或 `./.venv/Scripts/python -m pytest -q`（Windows）。
-- 3.1 做完后手动运行 `python -m ledger export out.csv -m 2026-12`，用 Excel 打开 `out.csv`，中文不能乱码。
+- Windows：`./.venv/Scripts/python -m pytest -q`
+- Linux / macOS：`./.venv/bin/python -m pytest -q`
+- 手动走一遍：
+
+  ```text
+  python -m ledger --db demo.db add 12.5 午饭 -c 餐饮 -d 2026-12-01
+  python -m ledger --db demo.db list
+  python -m ledger --db demo.db stats -m 2026-12
+  python -m ledger --db demo.db export demo.csv -m 2026-12
+  ```
+
+  最后用 Excel 打开 `demo.csv`，中文不能乱码。`demo.db` 和 `demo.csv` 已被 `.gitignore` 忽略，试完删掉即可。
 
 ## 4. 已定的决定（不要推翻，有异议先问）
 
@@ -31,6 +40,8 @@
 - `stats.py` 里只放纯函数，不访问数据库。取数据用 `store.list_all()`，再交给统计函数。
 - 日期和月份的校验写法：先 `strptime` 解析，再要求格式化回去和原文完全一致（见 `cli._parse_date()`、`cli._parse_month()`）。这样 `2026-1-5`、`2026-13` 都会被拒绝。
 - CSV 用带 BOM 的 UTF-8（Python 里是 `encoding="utf-8-sig"`），否则 Excel 打开中文会乱码。
+- `export` 不给月份时导出全部记录，所以只在用户给了 `-m` 时才调用 `_parse_month()`。
+- 文件写不进去（目录不存在、没有权限）时，把 `OSError` 转成 `LedgerError`，不让程序带着一大段报错退出。
 
 ## 5. 试过但不行的路
 
