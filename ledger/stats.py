@@ -22,5 +22,4 @@ def sum_by_category(records, month):
     totals = {}
     for r in in_month(records, month):
         totals[r.category] = totals.get(r.category, 0) + r.amount_cents
-    if totals:
-        return dict(sorted(totals.items(), key=lambda item: (-item[1], item[0])))
+    return dict(sorted(totals.items(), key=lambda item: (-item[1], item[0])))
